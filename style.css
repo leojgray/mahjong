@@ -21,7 +21,7 @@ svg{display:block;width:100%;height:100%;pointer-events:none}
 .t>svg{position:absolute;left:3%;top:3%;width:94%;height:94%}
 
 /* tiles */
-.t{position:relative;display:block;aspect-ratio:3/4;width:var(--w,36px);background:#fdf9ec;border:1px solid #7d745c;border-radius:12%/9%;padding:2%;box-shadow:0 1.5px 0 #a99d7c,0 2.5px 0 #6d7a4d;flex:none}
+.t{position:relative;display:block;aspect-ratio:3/4;width:var(--w,36px);background:#fdf9ec;border:1px solid #7d745c;border-radius:12%/9%;padding:0;box-shadow:0 1.5px 0 #a99d7c,0 2.5px 0 #6d7a4d;flex:none}
 button.t{appearance:none;margin:0}
 .t.j{background:#fbeecb}
 .t.back{background:#6d7a4d;border-color:#3f4a28;box-shadow:none;background-image:linear-gradient(60deg,#7d8a5b 25%,transparent 25.5% 75%,#7d8a5b 75.5%),linear-gradient(-60deg,#7d8a5b 25%,transparent 25.5% 75%,#7d8a5b 75.5%);background-size:8px 12px}
@@ -63,8 +63,8 @@ button.t{appearance:none;margin:0}
 #bar h1{font-size:20px;margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #bar .b{min-height:40px;padding:0 10px}
 .live{font-weight:700;padding:0 8px;white-space:nowrap}.live i{font-weight:400;color:var(--soft)}
-#mid{grid-area:mid;background:var(--mat);display:flex;flex-direction:column;gap:8px;padding:10px 12px;overflow:auto}
-#seats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#mid{grid-area:mid;background:var(--mat);display:flex;flex-direction:column;gap:8px;padding:10px 12px 0;overflow:hidden auto}
+#seats{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .seat{border:1.5px solid var(--mat2);border-radius:8px;padding:6px 8px;background:#dcdec4;min-height:104px;--w:26px}
 .seat.on{border-color:var(--ink);background:#e9e9d6}
 .seat.dead{opacity:.5}
@@ -72,13 +72,18 @@ button.t{appearance:none;margin:0}
 .seat h3 small{font:500 14px var(--sans);color:var(--soft);overflow:hidden;text-overflow:ellipsis}
 .backs{display:flex;gap:1px;margin:4px 0 5px}.backs .t{width:11px;aspect-ratio:3/5;border-radius:2px;background-size:6px 8px}
 .exps{display:flex;flex-wrap:wrap;gap:3px 5px}
-#pool{flex:1;border-top:1.5px solid var(--mat2);padding-top:7px;min-height:120px;--w:35px}
-#pool h2{font:italic 500 16px var(--serif);color:#4b4a35;display:flex;gap:12px;align-items:baseline;margin-bottom:6px}
+#pool{flex:1 1 0;display:flex;flex-direction:column;border-top:1.5px solid var(--mat2);padding-top:5px;min-height:110px;overflow:hidden;--w:35px}
+#pool>.tiles{flex:1 1 0;min-height:0;overflow:hidden auto;align-content:flex-start;padding:3px 3px 6px;margin:0 -3px;-webkit-overflow-scrolling:touch}
+#pool>.tiles.more{-webkit-mask-image:linear-gradient(transparent,#000 26px);mask-image:linear-gradient(transparent,#000 26px)}
+#pool>p{overflow:auto}
+.last:not(.hot){outline:2px solid var(--gold);outline-offset:1px}
+#pool h2{flex:none;font:italic 500 16px var(--serif);color:#4b4a35;display:flex;gap:12px;align-items:baseline;margin-bottom:2px}
 #pool h2 button{margin-left:auto;background:none;border:0;text-decoration:underline;font:500 15px var(--sans);min-height:32px;color:#4b4a35}
 .tiles{display:flex;flex-wrap:wrap;gap:5px 4px}
-#mine{--w:42px;display:flex;flex-wrap:wrap;gap:8px;align-items:end}#mine:empty{display:none}
+#mine{flex:none;--w:42px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin:0 -12px;padding:8px 12px 6px;background:#e3e4cd;border-top:1.5px solid var(--ink)}#mine:empty{display:none}#mine h2{font:italic 500 16px/1.1 var(--serif);color:#4b4a35}
 #act{grid-area:act;display:flex;align-items:center;gap:8px;padding:7px max(14px,env(safe-area-inset-left));border-top:1.5px solid var(--ink);background:var(--leaf);min-height:60px}
-#act .msg{margin-right:auto;font-size:18px;line-height:1.25}
+#act{flex-wrap:wrap}#act .msg{flex:1 1 300px;font-size:18px;line-height:1.25}
+#act .btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-left:auto;max-width:100%}#act .b{flex:none}
 #act .msg b{font-family:var(--serif)}
 #rack{grid-area:rack;display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:clamp(3px,.5vw,7px);padding:16px max(14px,env(safe-area-inset-left)) 14px;background:linear-gradient(#a98a5c,#8d7046);border-top:1.5px solid var(--ink);user-select:none;-webkit-user-select:none}
 #rack .t{width:100%;max-width:90px;touch-action:none;justify-self:center;transition:transform .12s}
@@ -88,6 +93,11 @@ button.t{appearance:none;margin:0}
 #rack .t.hint{outline:4px solid var(--red);outline-offset:1px}
 #rack .t.drag{z-index:5;opacity:.85;transition:none}
 #rack .t.no{filter:brightness(.8)}
+
+/* when space runs short, groups give a little so at least two rows of discards stay visible */
+.tight .seat{--w:21px;min-height:0;padding:4px 7px}.tight .backs{margin:2px 0 3px}.tight .backs .t{width:8px}.tight .exps{gap:2px 4px}.tight .exps .grp{gap:1px;padding:0 2px 3px 0}
+.tight #seats{gap:6px}.tight #mid{gap:5px;padding-top:6px}.tight #mine{--w:33px;padding:5px 12px 3px}.tight #pool{--w:32px}.tight #pool h2 button{min-height:26px}.tight #act{padding-block:4px;min-height:54px}
+@media(max-width:999px){#table.tight:not(.noside){grid-template-rows:auto minmax(0,1fr) 31% auto auto}}
 
 /* card panel */
 #side{grid-area:side;border-left:1.5px solid var(--ink);background:var(--leaf);display:flex;flex-direction:column;overflow:hidden}
@@ -148,7 +158,7 @@ table{border-collapse:collapse;width:100%}td,th{padding:7px 8px;border-bottom:1p
  #seats{gap:5px}.seat{padding:5px;--w:19px;min-height:84px}.seat h3{display:block;font-size:15px}.seat h3 small{display:block}.backs .t{width:6px}
  #bar h1{display:none}#bar{justify-content:space-between}#bar .b{padding:0 7px}#pool{--w:26px}#mine{--w:30px}
  .live i{display:none}#table:not(.noside){grid-template-rows:auto 0 minmax(0,1fr) auto auto}#table:not(.noside) #mid{display:none}
- #act{flex-wrap:wrap}#act .msg{width:100%;font-size:16px}
+ #act{gap:6px}#act .msg{flex-basis:100%;font-size:16px}#act .btns{width:100%;gap:6px}#act .b{padding:0 11px}
  .lvls{grid-template-columns:1fr}.lvl{min-height:46px;display:flex;gap:8px;justify-content:space-between;padding:9px 12px;align-items:center}.lvl.sug::after{display:inline}
  .body{padding:14px 14px 18px}dialog>header{padding-left:14px}dialog>header h2{font-size:22px}
 }
