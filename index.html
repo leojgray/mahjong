@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Field Guide Mahjong</title>
+<meta name="claude:search" content="American mahjong game against three computer players, with five difficulty levels, a skill rating, step by step hints and a skippable lesson. Drawn like a naturalist's field guide: turtle shell dots, cattail bams, animal track cracks, with moose, puffin, bison and alligator winds. Also called mah jongg.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mahjong">
+<meta name="theme-color" content="#efe7d0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,700;0,800;1,400;1,500&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="art"></div>
+<main id="home" hidden></main>
+<main id="table" hidden>
+  <header id="bar"></header>
+  <section id="mid">
+    <section id="seats" aria-label="Opponents"></section>
+    <section id="pool" aria-label="Discards"></section>
+    <section id="mine" aria-label="Your exposed groups"></section>
+  </section>
+  <aside id="side" aria-label="Your card"></aside>
+  <section id="act" aria-live="polite"></section>
+  <section id="rack" aria-label="Your tiles"></section>
+</main>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<script src="card.js"></script>
+<script src="engine.js"></script>
+<script src="ai.js"></script>
+<script src="rating.js"></script>
+<script src="tiles.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
