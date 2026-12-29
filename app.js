@@ -39,13 +39,7 @@
     return h.pat.split('|').map(p => p.trim().split(/\s+/).map(tok => { const m = /^(.+?)([abc]?)$/.exec(tok); return `<span class="${m[2] ? 's' + m[2] : ''}">${esc(m[1])}</span>`; }).join(' ')).join(' <i>or</i> ');
   }
   let toastT; const toast = (m, ms = 2600) => { const e = $('toast'); e.textContent = m; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), ms); };
-  let AC; function clack(v = .25, f = 1900) {
-    if (!S.set.sound) return; try {
-      AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume();
-      const n = AC.sampleRate * .05 | 0, b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / n * 9);
-      const s = AC.createBufferSource(), q = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = b; q.type = 'bandpass'; q.frequency.value = f; q.Q.value = 2; g.gain.value = v; s.connect(q).connect(g).connect(AC.destination); s.start();
-    } catch { }
-  }
+  const snd = MJSOUND.play; MJSOUND.setup({ enabled: () => S.set.sound, active: () => !$('table').hidden });
   const DLG = $('dlg'); let onClose = null;
   function dialog(title, body, foot = '', close = true) {
     DLG.innerHTML = `<header><h2>${title}</h2>${close ? '<button class="b q" data-x>Close</button>' : ''}</header><div class="body">${body}</div>${foot ? `<footer>${foot}</footer>` : ''}`;
@@ -87,7 +81,7 @@
     begin();
   }
   function resume() { const g = MJSTORE.loadGame(); if (!g) return home(); G = g; useCard(cardOf(G.cardId)); if (card.src.id !== G.cardId) { G = null; MJSTORE.game(null); toast('That game used a card that isn\u2019t here any more.'); return home(); } G.sel = []; G.claim = null; begin(); }
-  function begin() { run++; clack(.05); $('home').hidden = true; $('table').hidden = false; $('table').classList.toggle('noside', innerWidth < 700); sortRack(); render(); step(); }
+  function begin() { run++; snd('pick'); $('home').hidden = true; $('table').hidden = false; $('table').classList.toggle('noside', innerWidth < 700); sortRack(); render(); step(); }
   const rand = () => M.rnd(G.aux), V = p => A.view(G.s, p), H = () => G.s.players[0];
   const pace = () => ({ slow: 1500, normal: 800, fast: 280 })[S.set.speed];
 
@@ -112,14 +106,14 @@
       if (p === 0) { if (M.swaps(s, 0).length) tip('joker'); tip('turn'); if (blanksNow().length) tip('blank'); return render(); }
       render(); await wait(pace() * (.8 + Math.random() * .5)); if (!live()) return;
       if (M.bestWin(card, P.hand, P.exps)) { M.win(s, p, card); return step(); }
-      for (; ;) { const l = M.swaps(s, p); if (!l.length) break; const sw = A.bot.swap(card, V(p), G.bots[p], l, rand); if (!sw) break; M.swap(s, p, sw.q, sw.k); G.msg = `<b>${SEATS[p]}</b> traded a ${M.name(sw.t)} for ${sw.q === 0 ? 'your' : sw.q === p ? 'their own' : SEATS[sw.q] + '\u2019s'} joker.`; clack(); render(); await wait(pace()); if (!live()) return; }
-      while (M.blankTargets(s, p).length) { const t = A.bot.blank(card, V(p), G.bots[p], rand); if (t === null) break; M.useBlank(s, p, M.blankTargets(s, p).find(i => M.TYPE[s.discards[i].id] === t)); G.msg = `<b>${SEATS[p]}</b> used a blank to take ${M.name(t)} from the discards.`; clack(.25, 2300); render(); await wait(pace() * 1.2); if (!live()) return; }
+      for (; ;) { const l = M.swaps(s, p); if (!l.length) break; const sw = A.bot.swap(card, V(p), G.bots[p], l, rand); if (!sw) break; M.swap(s, p, sw.q, sw.k); G.msg = `<b>${SEATS[p]}</b> traded a ${M.name(sw.t)} for ${sw.q === 0 ? 'your' : sw.q === p ? 'their own' : SEATS[sw.q] + '\u2019s'} joker.`; snd('swap'); render(); await wait(pace()); if (!live()) return; }
+      while (M.blankTargets(s, p).length) { const t = A.bot.blank(card, V(p), G.bots[p], rand); if (t === null) break; M.useBlank(s, p, M.blankTargets(s, p).find(i => M.TYPE[s.discards[i].id] === t)); G.msg = `<b>${SEATS[p]}</b> used a blank to take ${M.name(t)} from the discards.`; snd('swap'); render(); await wait(pace() * 1.2); if (!live()) return; }
       if (M.bestWin(card, P.hand, P.exps)) { M.win(s, p, card); return step(); }
-      const id = A.bot.discard(card, V(p), G.bots[p], rand); M.discard(s, id); G.claim = null; G.msg = `<b>${SEATS[p]}</b> threw ${M.name(M.TYPE[id])}.`; clack(.2, 1500 + p * 250); render(); return step();
+      const id = A.bot.discard(card, V(p), G.bots[p], rand); M.discard(s, id); G.claim = null; G.msg = `<b>${SEATS[p]}</b> threw ${M.name(M.TYPE[id])}.`; snd('toss', .9 + p * .07); render(); return step();
     }
     if (s.step === 'claim') return claims(my, live);
   }
-  function drawNext() { const id = M.next(G.s); if (id !== null && G.s.turn === 0) { G.inc = [id]; G.order.push(id); G.msg = `You drew ${M.name(M.TYPE[id])}.`; clack(.1, 2600); } }
+  function drawNext() { const id = M.next(G.s); if (id !== null && G.s.turn === 0) { G.inc = [id]; G.order.push(id); G.msg = `You drew ${M.name(M.TYPE[id])}.`; snd('draw'); } }
   async function claims(my, live) {
     const s = G.s, by = s.discards[s.live].by, order = [1, 2, 3].map(k => (by + k) % 4);
     if (!G.claim) { // each bot decides once, before you are asked
@@ -128,10 +122,10 @@
     }
     const c = G.claim, botWin = c.win.find(p => p), iWin = c.win.includes(0) && !c.asked && (botWin === undefined || c.win.indexOf(0) < c.win.indexOf(botWin));
     const z = by === 0 ? [] : M.sizes(s, 0), first = c.call[0], before = !first || order.indexOf(0) < order.indexOf(first[0]);
-    if (!c.asked && (iWin || (botWin === undefined && z.length && before && worth(z)))) { c.ask = { win: iWin, z: before && botWin === undefined ? z : [] }; tip(iWin ? 'win' : 'call'); clack(.12, 900); return render(); }
+    if (!c.asked && (iWin || (botWin === undefined && z.length && before && worth(z)))) { c.ask = { win: iWin, z: before && botWin === undefined ? z : [] }; tip(iWin ? 'win' : 'call'); snd('ask'); return render(); }
     c.ask = null; await wait(pace() * .55); if (!live()) return;
     if (botWin !== undefined) { M.win(s, botWin, card); return step(); }
-    if (first) { const [p, n] = first, t = M.TYPE[s.discards[s.live].id]; const ok = M.expose(s, p, n, card); G.claim = null; G.msg = `<b>${SEATS[p]}</b> called ${M.name(t)} and showed ${n}.${ok ? '' : ' That fits no hand on the card, so their hand is dead.'}`; clack(.3, 1200); render(); await wait(pace() * .8); if (!live()) return; return step(); }
+    if (first) { const [p, n] = first, t = M.TYPE[s.discards[s.live].id]; const ok = M.expose(s, p, n, card); G.claim = null; G.msg = `<b>${SEATS[p]}</b> called ${M.name(t)} and showed ${n}.${ok ? '' : ' That fits no hand on the card, so their hand is dead.'}`; snd('call'); render(); await wait(pace() * .8); if (!live()) return; return step(); }
     G.claim = null; drawNext(); step();
   }
   function worth(z) { // "only useful calls": skip the ones that would clearly hurt you
@@ -144,7 +138,7 @@
     const s = G.s, k = s.pass, ids = G.sel.slice(); if (ids.length < passNeeds() || ids.length > 3) return;
     if (ids.length === 3) { const g = A.grade.pass(card, V(0), ids); note('pass', g, 'Passed ' + names(ids), 'Best: ' + names(g.best)); } else { G.helped = false; G.hint = 0; }
     const got = M.doPass(s, [ids, ...[1, 2, 3].map(p => A.bot.pass(card, V(p), G.bots[p], 3, rand))])[0];
-    G.sel = []; G.inc = got; clack(.3, 1400); G.msg = got.length ? `You got ${names(got)}.` : 'Your blind pass went straight on.'; tidy();
+    G.sel = []; G.inc = got; snd('pass'); G.msg = got.length ? `You got ${names(got)}.` : 'Your blind pass went straight on.'; tidy();
     if (s.pass === 3) { G.stage = 'vote'; G.refuse = [1, 2, 3].find(p => !A.bot.wantsSecond(card, V(p), G.bots[p], rand)); if (G.refuse) { G.stage = 'courtesy'; G.msg += ` <b>${SEATS[G.refuse]}</b> stopped the Charleston.`; tip('courtesy'); } }
     else if (s.pass === 6) { G.stage = 'courtesy'; tip('courtesy'); }
     if (s.pass === 2 || s.pass === 5) tip('blind'); saveGame(); render();
@@ -152,13 +146,13 @@
   function doCourtesy() {
     const s = G.s, mine = G.sel.slice(0, 3); if (mine.length) { const g = A.grade.pass(card, V(0), mine); note('pass', g, 'Offered ' + names(mine), 'Best: ' + names(g.best)); } else { G.helped = false; G.hint = 0; }
     const offers = [mine, ...[1, 2, 3].map(p => A.bot.courtesy(card, V(p), G.bots[p], rand))], got = M.courtesy(s, offers)[0]; G.sel = []; G.inc = got; G.stage = '';
-    G.msg = got.length ? `You traded ${got.length} with <b>Aspen</b> and got ${names(got)}.` : 'No courtesy trade.'; if (s.east === 0) G.msg += ' You are East, so you start.'; tidy(); clack(.3); render(); step();
+    G.msg = got.length ? `You traded ${got.length} with <b>Aspen</b> and got ${names(got)}.` : 'No courtesy trade.'; if (s.east === 0) G.msg += ' You are East, so you start.'; tidy(); snd('pass'); render(); step();
   }
   function doDiscard(id) {
     const s = G.s; if (s.phase !== 'play' || s.turn !== 0 || s.step !== 'act') return; const v = V(0), sw = M.swaps(s, 0);
     if (sw.length && !G.helped) { const g = A.grade.swap(card, v, sw); if (g.gain > 1.02) note('swap', { loss: { calling: Math.min(.5, g.loss.calling) } }, 'Left a joker on the table', 'Trade your ' + M.name(sw[0].t) + ' for it'); }
     const g = A.grade.discard(card, v, id); note('discard', g, 'Threw ' + M.name(M.TYPE[id]), g && 'Best: ' + M.name(g.best.t));
-    M.discard(s, id); G.sel = []; G.inc = []; G.claim = null; G.msg = `You threw ${M.name(M.TYPE[id])}.`; clack(.3, 1700); tidy(); render(); step();
+    M.discard(s, id); G.sel = []; G.inc = []; G.claim = null; G.msg = `You threw ${M.name(M.TYPE[id])}.`; snd('toss'); tidy(); render(); step();
   }
   function doCall(n) {
     const s = G.s, z = G.claim.ask.z, t = M.TYPE[s.discards[s.live].id];
@@ -168,11 +162,11 @@
     }
     G.sure = 0; closeDlg(); if (z.length) { const g = A.grade.call(card, V(0), z, n); note('call', g, (n ? 'Called ' : 'Let go ') + M.name(t), g && g.best.n ? `Best: call it as a group of ${g.best.n}` : 'Best: let it go'); } G.claim.asked = true; G.claim.ask = null;
     if (!n) { G.msg = ''; render(); return step(); }
-    const ok = M.expose(s, 0, n, card); G.claim = null; G.inc = []; tidy(); clack(.35, 1200); G.msg = ok ? `You showed ${n} of ${M.name(t)}. Now discard.` : 'Your hand is dead. The others play on.'; render(); step();
+    const ok = M.expose(s, 0, n, card); G.claim = null; G.inc = []; tidy(); snd('call'); G.msg = ok ? `You showed ${n} of ${M.name(t)}. Now discard.` : 'Your hand is dead. The others play on.'; render(); step();
   }
-  function doSwap(q, k) { const s = G.s, sw = M.swaps(s, 0).find(x => x.q === q && x.k === k); if (!sw) return; const j = M.swap(s, 0, q, k); G.inc = [j]; G.sel = []; syncOrder(); clack(.35, 2100); G.msg = `You traded ${M.name(sw.t)} for a joker.`; saveGame(); render(); }
+  function doSwap(q, k) { const s = G.s, sw = M.swaps(s, 0).find(x => x.q === q && x.k === k); if (!sw) return; const j = M.swap(s, 0, q, k); G.inc = [j]; G.sel = []; syncOrder(); snd('swap'); G.msg = `You traded ${M.name(sw.t)} for a joker.`; saveGame(); render(); }
   const isBlank = i => M.TYPE[i] === M.BLANK, blanksNow = () => G ? M.blankTargets(G.s, 0) : [], blankOn = () => G && G.sel.length === 1 && isBlank(G.sel[0]) && blanksNow().length > 0;
-  function doBlank(i) { if (!blanksNow().includes(i)) return; const id = M.useBlank(G.s, 0, i); G.inc = [id]; G.sel = []; tidy(); clack(.35, 2300); G.msg = `You took ${M.name(M.TYPE[id])} with a blank. It\u2019s still your turn.`; saveGame(); render(); }
+  function doBlank(i) { if (!blanksNow().includes(i)) return; const id = M.useBlank(G.s, 0, i); G.inc = [id]; G.sel = []; tidy(); snd('swap'); G.msg = `You took ${M.name(M.TYPE[id])} with a blank. It\u2019s still your turn.`; saveGame(); render(); }
   function doWin() { try { M.win(G.s, 0, card); syncOrder(); step(); } catch { toast('That isn\u2019t a finished hand on this card yet.'); } }
 
   // ---------- rack ----------
@@ -288,7 +282,7 @@
     if (g === 'home') { closeDlg(); return home(); } if (g === 'result') return result(); if (g === 'replay') { onClose = null; closeDlg(); return start({ east: (G.s.east + 1) % 4 }); } if (g === 'uselevel') { pick = +d.i; S.level = pick; save(); onClose = null; closeDlg(); return start({ east: (G.s.east + 1) % 4 }); }
     if (['score', 'lesson', 'settings'].includes(g)) return open(g); if (g === 'hint') return hint();
     if (g === 'sort') { const o = G.pin ? ['suit', 'number', 'plan'] : ['suit', 'number']; G.sort = o[(o.indexOf(G.sort) + 1) % o.length]; sortRack(); return render(); }
-    clearHint(); if (g === 'pass') doPass(); else if (g === 'stop') { G.stage = 'courtesy'; tip('courtesy'); render(); saveGame(); } else if (g === 'again') { G.stage = 'pass'; render(); saveGame(); } else if (g === 'courtesy') doCourtesy(); else if (g === 'discard') doDiscard(G.sel[0]); else if (g === 'call') doCall(+d.n); else if (g === 'swap') doSwap(+d.q, +d.k); else if (g === 'blank') doBlank(+d.n); else if (g === 'useblank') { G.sel = [H().hand.find(isBlank)]; clack(.06, 3000); render(); } else if (g === 'win') doWin(); else if (g === 'skip') { const k = S.set.speed; S.set.speed = 'fast'; G.unskip = k; }
+    clearHint(); if (g === 'pass') doPass(); else if (g === 'stop') { G.stage = 'courtesy'; tip('courtesy'); render(); saveGame(); } else if (g === 'again') { G.stage = 'pass'; render(); saveGame(); } else if (g === 'courtesy') doCourtesy(); else if (g === 'discard') doDiscard(G.sel[0]); else if (g === 'call') doCall(+d.n); else if (g === 'swap') doSwap(+d.q, +d.k); else if (g === 'blank') doBlank(+d.n); else if (g === 'useblank') { G.sel = [H().hand.find(isBlank)]; snd('pick'); render(); } else if (g === 'win') doWin(); else if (g === 'skip') { const k = S.set.speed; S.set.speed = 'fast'; G.unskip = k; }
   }
   // tap picks a tile, a sideways drag moves it along the rack
   let dg = null; const rack = $('rack');
@@ -307,7 +301,7 @@
     if (!G) return; const s = G.s, on = G.sel.includes(id);
     if (s.phase === 'charleston') { if (G.stage === 'vote') return; if (M.TYPE[id] >= 35) return toast((isBlank(id) ? 'Blanks' : 'Jokers') + ' can\u2019t be passed.'); if (on) G.sel = G.sel.filter(i => i !== id); else if (G.sel.length < 3) G.sel.push(id); else G.sel = [...G.sel.slice(1), id]; }
     else if (s.phase === 'play' && s.turn === 0 && s.step === 'act') { if (on && isBlank(id)) { G.sel = []; return render(); } if (on) { clearHint(); return doDiscard(id); } G.sel = [id]; if (!G.tapped && !isBlank(id)) { G.tapped = true; toast('Tap it again to discard, or use the button.'); } } else return;
-    clack(.06, 3000); render();
+    snd('pick'); render();
   }
 
   // ---------- end of game ----------
@@ -318,7 +312,7 @@
       if (n >= 6) { R.update(P.R, G.sums, R.STEPS[G.level], r.wall ? 0 : r.winner === 0 ? 1 : -1); rated = true; }
       G.end = { before, after: P.R.rating, sc, rated }; P.R.hist.push({ d: Date.now(), l: G.level, w: r.wall ? null : r.winner, p: r.pay[0], g: sc.overall ? Math.round(sc.overall) : null, r: P.R.rating, h: r.wall ? '' : card.hands[r.hand].name }); P.R.hist = P.R.hist.slice(-200); save(); MJSTORE.flush();
     }
-    clack(.4, r.winner === 0 ? 2400 : 700); result();
+    snd(r.winner === 0 ? 'win' : 'end'); result();
   }
   const signed = n => (n > 0 ? '+' : n < 0 ? '\u2212' : '') + Math.abs(n);
   function result() {
@@ -419,11 +413,11 @@
     const s = S.set, o = (k, l) => l.map(([v, t]) => `<option value="${v}" ${s[k] === v ? 'selected' : ''}>${t}</option>`).join('');
     dialog('Settings', `<div class="set"><label for="s-speed">Pace of the other players</label><select id="s-speed">${o('speed', [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']])}</select></div>
       <div class="set"><label for="s-calls">Stop and ask me about calls<small>\u201cEvery legal call\u201d is closer to a real table</small></label><select id="s-calls">${o('calls', [['useful', 'When it could help'], ['all', 'Every legal call']])}</select></div>
-      ${[['live', 'Show this game\u2019s score while I play', ''], ['tips', 'Tips the first time something comes up', ''], ['sound', 'Tile sounds', '']].map(([k, t]) => `<div class="set"><label for="s-${k}">${t}</label><input type="checkbox" id="s-${k}" ${s[k] ? 'checked' : ''}></div>`).join('')}
+      ${[['live', 'Show this game\u2019s score while I play', ''], ['tips', 'Tips the first time something comes up', ''], ['sound', 'Tile sounds<small>Silent mode on your device mutes these too</small>', '']].map(([k, t]) => `<div class="set"><label for="s-${k}">${t}</label><input type="checkbox" id="s-${k}" ${s[k] ? 'checked' : ''}></div>`).join('')}
       <div class="set"><label for="s-blanks">Play with blanks<small>House rule. Trade a blank for any tile in the discards on your turn. Starts with your next deal</small></label><input type="checkbox" id="s-blanks" ${s.blanks ? 'checked' : ''}><label for="s-nblanks">How many blanks</label><select id="s-nblanks">${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<option ${s.nblanks === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
       <div class="set"><label for="s-player">Player<small>Each player has their own rating</small></label><select id="s-player">${Object.entries(S.players).map(([k, p]) => `<option value="${esc(k)}" ${k === S.cur ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}<option value="+">Add a player</option></select><label for="s-name">Name</label><input type="text" id="s-name" maxlength="24" value="${esc(me().name)}"></div>
       <p class="note">Saved to: ${esc(MJSTORE.where())}.</p>`, '<button class="b q" data-c="backup">Back up or move</button><button class="b q" id="s-tips">Show all tips again</button><button class="b" id="s-key">Tile key</button>');
-    ['speed', 'calls'].forEach(k => $('s-' + k).addEventListener('change', e => { s[k] = e.target.value; save(); })); $('s-nblanks').addEventListener('change', e => { s.nblanks = +e.target.value; save(); if (!$('home').hidden) home(); }); ['live', 'tips', 'sound', 'blanks'].forEach(k => $('s-' + k).addEventListener('change', e => { s[k] = e.target.checked; save(); render(); if (k === 'blanks' && !$('home').hidden) home(); }));
+    ['speed', 'calls'].forEach(k => $('s-' + k).addEventListener('change', e => { s[k] = e.target.value; save(); })); $('s-nblanks').addEventListener('change', e => { s.nblanks = +e.target.value; save(); if (!$('home').hidden) home(); }); ['live', 'tips', 'sound', 'blanks'].forEach(k => $('s-' + k).addEventListener('change', e => { s[k] = e.target.checked; save(); render(); if (k === 'blanks' && !$('home').hidden) home(); if (k === 'sound' && s.sound) { MJSOUND.reset(); snd('call'); } }));
     $('s-player').addEventListener('change', e => { if (e.target.value === '+') { const id = 'p' + Date.now().toString(36); S.players[id] = { name: 'Player ' + (Object.keys(S.players).length + 1), R: R.fresh(), tips: {} }; S.cur = id; } else S.cur = e.target.value; pick = null; S.level = null; save(); settingsDlg(); if (!$('home').hidden) home(); });
     $('s-name').addEventListener('change', e => { me().name = e.target.value.trim() || 'Me'; save(); }); $('s-tips').addEventListener('click', () => { me().tips = {}; s.tips = true; save(); toast('Tips are back on.'); }); $('s-key').addEventListener('click', keyDlg);
   }
