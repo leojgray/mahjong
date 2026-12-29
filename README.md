@@ -4,4 +4,4 @@ American mahjong against three computer players, with five difficulty levels, a 
 
 Runs entirely in the browser. Ratings and cards stay on the device that's playing.
 
-The built-in card of hands was written for this game. `locked.json` is an encrypted personal card that only opens with its owner's password.
+The built-in card of hands was written for this game. `locked.json` holds encrypted personal cards that only open with its owner's password.

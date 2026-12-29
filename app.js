@@ -15,7 +15,9 @@
   const me = () => S.players[S.cur] || S.players[S.cur = Object.keys(S.players)[0]];
   const save = () => { S.updated = Date.now(); MJSTORE.save(S); };
   const saveGame = () => MJSTORE.game(G && G.s.phase !== 'over' ? G : null);
-  const cardOf = id => cards.find(c => c.id === id) || cards.find(c => c.id === 'nmjl-2026') || cards.find(c => !c.builtin) || BUILTIN;
+  // With no choice made, the newest year wins. Year cards have ids like nmjl-2026.
+  const yearOf = c => +(/^nmjl-(\d{4})$/.exec((c && c.id) || '') || [0, 0])[1], newest = () => cards.filter(yearOf).sort((a, b) => yearOf(b) - yearOf(a))[0];
+  const cardOf = id => cards.find(c => c.id === id) || newest() || cards.find(c => !c.builtin) || BUILTIN;
   const compiled = new Map();
   function useCard(c) { const k = c.id + '|' + JSON.stringify(c.hands).length + '|' + (c.rev || 0); if (!compiled.has(k)) compiled.set(k, M.compile(c.hands)); card = compiled.get(k); card.src = c; return card; }
   function putCard(c, remote = true) { cards = cards.filter(x => x.id !== c.id).concat(c); try { localStorage.setItem('fgm-cards', JSON.stringify(cards.filter(x => !x.builtin))); } catch { } if (remote) MJSTORE.card(c); }
@@ -72,9 +74,9 @@
       <div><div class="lvls" role="radiogroup" aria-label="Difficulty">${A.LEVELS.map((l, i) => `<button class="lvl ${r !== null && i === sug ? 'sug' : ''}" role="radio" aria-checked="${i === pick}" data-a="lvl" data-i="${i}">${l.name}<small>${R.STEPS[i]}</small></button>`).join('')}</div>
       <p class="note" style="margin-top:8px">${L.blurb}</p></div>
       <div class="row"><button class="b go" data-a="start">Deal a new game</button>${saved ? '<button class="b" data-a="resume">Continue game</button>' : ''}<button class="b" data-a="lesson">${S.lesson ? 'Lesson' : 'Learn to play'}</button></div>
-      <div class="row note"><span>Playing with: <b>${esc(c.name)}</b>${S.set.blanks ? ` and ${S.set.nblanks} ${S.set.nblanks === 1 ? 'blank' : 'blanks'}` : ''}</span>${lockedNow().map(k => `<button class="b" data-a="unlock" data-i="${esc(k.id)}">Unlock ${esc(k.name)}</button>`).join('')}<button class="b q" data-a="cards">Change card</button><button class="b q" data-a="settings">Settings</button></div></div></div>`;
+      <div class="row note"><span>Playing with: <b>${esc(c.name)}</b>${S.set.blanks ? ` and ${S.set.nblanks} ${S.set.nblanks === 1 ? 'blank' : 'blanks'}` : ''}</span>${lockedNow().length ? `<button class="b" data-a="unlock">Unlock ${lockedName()}</button>` : ''}<button class="b q" data-a="cards">Change card</button><button class="b q" data-a="settings">Settings</button></div></div></div>`;
   }
-  $('home').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'lvl') { pick = +b.dataset.i; S.level = pick; save(); home(); } else if (a === 'start') start(); else if (a === 'resume') resume(); else if (a === 'unlock') unlockDlg(b.dataset.i); else open(a); });
+  $('home').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'lvl') { pick = +b.dataset.i; S.level = pick; save(); home(); } else if (a === 'start') start(); else if (a === 'resume') resume(); else if (a === 'unlock') unlockDlg(); else open(a); });
   const open = a => ({ score: scoreDlg, lesson: () => lesson(0), cards: cardsDlg, settings: settingsDlg, rules: () => lesson(0), key: keyDlg })[a]?.();
 
   // ---------- starting ----------
@@ -344,24 +346,27 @@
 
   // ---------- cards ----------
   function cardsDlg() {
-    const cur = cardOf(S.cardId); dialog('Cards', `<p>Pick the card of winning hands to play with. A new choice starts with your next deal.</p><table>${cards.map(c => `<tr><td><b>${esc(c.name)}</b><br><span class="note">${c.hands.length} ${c.hands.length === 1 ? 'hand' : 'hands'}${c.builtin ? ', written for this app' : ', yours, saved privately'}</span></td><td style="text-align:right">${c.id === cur.id ? '<b>In use</b>' : `<button class="b" data-c="use" data-i="${esc(c.id)}">Use</button>`} <button class="b q" data-c="${c.builtin ? 'copy' : 'edit'}" data-i="${esc(c.id)}">${c.builtin ? 'Copy to edit' : 'Edit'}</button></td></tr>`).join('')}</table>`, lockedNow().map(k => `<button class="b" data-c="unlock" data-i="${esc(k.id)}">Unlock ${esc(k.name)}</button>`).join('') + '<button class="b" data-c="import">Import a card</button><button class="b go" data-c="new">New card</button>');
+    const cur = cardOf(S.cardId); dialog('Cards', `<p>Pick the card of winning hands to play with. A new choice starts with your next deal.</p><table>${cards.slice().sort((a, b) => yearOf(b) - yearOf(a)).map(c => `<tr><td><b>${esc(c.name)}</b><br><span class="note">${c.hands.length} ${c.hands.length === 1 ? 'hand' : 'hands'}${c.builtin ? ', written for this app' : ', yours, saved privately'}</span></td><td style="text-align:right">${c.id === cur.id ? '<b>In use</b>' : `<button class="b" data-c="use" data-i="${esc(c.id)}">Use</button>`} <button class="b q" data-c="${c.builtin ? 'copy' : 'edit'}" data-i="${esc(c.id)}">${c.builtin ? 'Copy to edit' : 'Edit'}</button></td></tr>`).join('')}</table>`, (lockedNow().length ? `<button class="b" data-c="unlock">Unlock ${lockedName()}</button>` : '') + '<button class="b" data-c="import">Import a card</button><button class="b go" data-c="new">New card</button>');
   }
   // ---------- password-locked cards ----------
   // A public copy of the app can carry a card as scrambled text (AES-GCM, key from the password). Nothing here can open it without the password.
   let locked = [];
+  const lockedName = () => { const l = lockedNow(); return l.length === 1 ? esc(l[0].name) : 'my cards'; };
   const lockedNow = () => locked.filter(k => !cards.some(c => c.id === k.id)), bytes = b => Uint8Array.from(atob(b), c => c.charCodeAt(0));
   async function openLocked(k, pw) {
     const raw = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
     const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: bytes(k.salt), iterations: k.rounds }, raw, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
     return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes(k.iv) }, key, bytes(k.data))));
   }
-  function unlockDlg(id) {
-    const k = locked.find(x => x.id === id); if (!k) return;
-    dialog('Unlock ' + esc(k.name), '<form id="uform"><label>Password<input type="password" id="upw" autocomplete="current-password" autocapitalize="none" spellcheck="false" style="width:100%;margin-top:6px"></label></form><p class="note">You only do this once on each device.</p><p class="err" id="uerr" role="alert"></p>', '<button class="b" data-x>Cancel</button><button class="b go" id="ugo">Unlock</button>', false);
+  function unlockDlg() {
+    const L = lockedNow(); if (!L.length) return;
+    dialog('Unlock ' + lockedName(), `<form id="uform"><label>Password<input type="password" id="upw" autocomplete="current-password" autocapitalize="none" spellcheck="false" style="width:100%;margin-top:6px"></label></form><p class="note">${L.map(k => esc(k.name)).join(' and ')}. You only do this once on each device.</p><p class="err" id="uerr" role="alert"></p>`, '<button class="b" data-x>Cancel</button><button class="b go" id="ugo">Unlock</button>', false);
     const go = async e => { e.preventDefault(); const b = $('ugo'), pw = $('upw').value.trim(); if (!pw || b.disabled) return; b.disabled = true; $('uerr').textContent = '';
       if (!window.crypto || !crypto.subtle) { $('uerr').textContent = 'Unlocking needs an https address.'; b.disabled = false; return; }
-      let o; try { o = await openLocked(k, pw); } catch { $('uerr').textContent = 'That password didn\u2019t work. Check it and try again.'; b.disabled = false; return; }
-      const n = checkCard(o); putCard(n); S.cardId = n.id; save(); closeDlg(); toast(n.name + ' is unlocked on this device.'); if (!$('home').hidden) home(); };
+      const got = []; for (const k of L) try { got.push(checkCard(await openLocked(k, pw))); } catch { }
+      if (!got.length) { $('uerr').textContent = 'That password didn\u2019t work. Check it and try again.'; b.disabled = false; return; }
+      const was = yearOf(cardOf(S.cardId)); got.forEach(n => putCard(n)); if (S.cardId === null || Math.max(...got.map(yearOf)) > was || yearOf({ id: S.cardId }) === yearOf(newest())) S.cardId = null; // a newer year becomes the default
+      save(); closeDlg(); toast(got.map(n => n.name).join(' and ') + (got.length > 1 ? ' are' : ' is') + ' unlocked. Playing with ' + cardOf(S.cardId).name + '.', 4500); if (!$('home').hidden) home(); };
     $('ugo').addEventListener('click', go); $('uform').addEventListener('submit', go); $('upw').focus();
   }
   // ---------- backup ----------
@@ -380,7 +385,7 @@
   let ed = null;
   DLG.addEventListener('click', async e => {
     const b = e.target.closest('[data-c]'); if (!b || b.closest('.cats')) return; const a = b.dataset.c, c = cards.find(x => x.id === b.dataset.i);
-    if (a === 'backup') return backupDlg(); if (a === 'unlock') return unlockDlg(b.dataset.i); if (a === 'use') { S.cardId = c.id; save(); cardsDlg(); if (!$('home').hidden) home(); }
+    if (a === 'backup') return backupDlg(); if (a === 'unlock') return unlockDlg(); if (a === 'use') { S.cardId = c === newest() ? null : c.id; save(); cardsDlg(); if (!$('home').hidden) home(); }
     if (a === 'copy') { const n = checkCard({ ...JSON.parse(JSON.stringify(c)), id: '', name: 'Copy of ' + c.name }); putCard(n); ed = n; editDlg(); }
     if (a === 'new') { ed = { format: 'mahjong-card', id: 'card-' + Date.now().toString(36), name: 'My card', rev: Date.now(), cats: [['mine', 'My hands', '']], hands: [] }; editDlg(); }
     if (a === 'edit') { ed = c; editDlg(); } if (a === 'list') cardsDlg(); if (a === 'back') editDlg();
@@ -388,7 +393,7 @@
     if (a === 'del') { if (b.dataset.sure) { dropCard(ed.id); cardsDlg(); if (!$('home').hidden) home(); } else { b.dataset.sure = 1; b.textContent = 'Delete for good?'; } }
     if (a === 'export') { const t = JSON.stringify({ ...ed, rev: undefined }, null, 1); let ok = false; try { const d = window.claude && await claude.use('downloads'); if (d) { await d.save({ filename: ed.id + '.json', data: t }); ok = true; } } catch { ok = true; } if (!ok) { try { await navigator.clipboard.writeText(t); toast('Card copied. Paste it into Import on another device.'); } catch { dialog('Copy this card', `<textarea id="cardtext" readonly>${esc(t)}</textarea>`); } } }
     if (a === 'import') dialog('Import a card', '<p>Choose a card file, or paste its text.</p><input type="file" id="cardfile" accept=".json,application/json,text/plain"><textarea id="cardtext" placeholder="Paste card text here"></textarea><p class="err" id="carderr" role="alert"></p>', '<button class="b" data-c="list">Back</button><button class="b go" data-c="doimport">Import</button>');
-    if (a === 'doimport') { try { const f = $('cardfile').files[0], t = f ? await f.text() : $('cardtext').value; let o; try { o = JSON.parse(t); } catch { throw new Error('That text isn\u2019t a card file.'); } const n = checkCard(o); putCard(n); S.cardId = n.id; save(); toast(n.name + ' is ready. ' + n.hands.length + ' hands.'); cardsDlg(); if (!$('home').hidden) home(); } catch (x) { $('carderr').textContent = x.message; } }
+    if (a === 'doimport') { try { const f = $('cardfile').files[0], t = f ? await f.text() : $('cardtext').value; let o; try { o = JSON.parse(t); } catch { throw new Error('That text isn\u2019t a card file.'); } const n = checkCard(o), was = yearOf(cardOf(S.cardId)); putCard(n); S.cardId = yearOf(n) ? (yearOf(n) > was ? null : S.cardId) : n.id; save(); toast(n.name + ' is ready. ' + n.hands.length + ' hands.'); cardsDlg(); if (!$('home').hidden) home(); } catch (x) { $('carderr').textContent = x.message; } }
   });
   function editDlg() {
     dialog('Edit card', `<label class="set"><span>Card name</span><input type="text" id="cname" maxlength="60" value="${esc(ed.name)}"></label>${ed.hands.length ? `<table>${ed.hands.map((h, i) => `<tr><td><span style="font-weight:800">${patHTML(h)}</span><br><span class="note">${esc(h.name)}</span></td><td class="n">${h.c ? 'C' : 'X'} ${h.pts}</td><td class="n"><button class="b q" data-c="hand" data-n="${i}">Edit</button></td></tr>`).join('')}</table>` : '<p>No hands yet. Add the first one.</p>'}`, '<button class="b q" data-c="del">Delete card</button><button class="b q" data-c="export">Export</button><button class="b" data-c="list">All cards</button><button class="b go" data-c="hand" data-n="-1">Add a hand</button>');
